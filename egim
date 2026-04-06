@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PostureGuard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+:root {
+–bg: #0a0a0f;
+–surface: #12121a;
+–surface2: #1a1a28;
+–border: #2a2a40;
+–accent: #00e5ff;
+–accent2: #7c3aed;
+–warn: #ff6b35;
+–danger: #ff2d55;
+–good: #00e676;
+–text: #e8e8f0;
+–muted: #6b6b8a;
+–glow: 0 0 20px rgba(0,229,255,0.3);
+}
+
+- { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Syne’, sans-serif;
+min-height: 100vh;
+overflow-x: hidden;
+position: relative;
+}
+
+/* Animated grid background */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+z-index: 0;
+}
+
+.app {
+position: relative;
+z-index: 1;
+max-width: 480px;
+margin: 0 auto;
+padding: 20px 16px 100px;
+}
+
+/* Header */
+.header {
+display: flex;
+align-items: center;
+gap: 12px;
+margin-bottom: 28px;
+padding-top: 8px;
+}
+
+.logo {
+width: 40px;
+height: 40px;
+background: linear-gradient(135deg, var(–accent), var(–accent2));
+border-radius: 12px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 18px;
+box-shadow: var(–glow);
+flex-shrink: 0;
+}
+
+.header-text h1 {
+font-size: 20px;
+font-weight: 800;
+letter-spacing: -0.5px;
+background: linear-gradient(135deg, var(–accent), #a78bfa);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+background-clip: text;
+}
+
+.header-text p {
+font-size: 11px;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+letter-spacing: 0.5px;
+}
+
+.status-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: var(–muted);
+margin-left: auto;
+transition: all 0.4s;
+box-shadow: 0 0 0 3px rgba(107,107,138,0.2);
+}
+
+.status-dot.active {
+background: var(–good);
+box-shadow: 0 0 0 3px rgba(0,230,118,0.2), 0 0 12px rgba(0,230,118,0.4);
+animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.6; }
+}
+
+/* Score ring */
+.score-section {
+display: flex;
+flex-direction: column;
+align-items: center;
+margin-bottom: 24px;
+}
+
+.score-ring-container {
+position: relative;
+width: 180px;
+height: 180px;
+margin-bottom: 16px;
+}
+
+.score-ring {
+transform: rotate(-90deg);
+}
+
+.ring-bg {
+fill: none;
+stroke: var(–surface2);
+stroke-width: 8;
+}
+
+.ring-fill {
+fill: none;
+stroke-width: 8;
+stroke-linecap: round;
+stroke-dasharray: 440;
+stroke-dashoffset: 440;
+transition: stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1), stroke 0.4s;
+}
+
+.score-center {
+position: absolute;
+inset: 0;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+}
+
+.score-number {
+font-size: 48px;
+font-weight: 800;
+line-height: 1;
+font-family: ‘Space Mono’, monospace;
+transition: color 0.4s;
+}
+
+.score-label {
+font-size: 10px;
+color: var(–muted);
+letter-spacing: 2px;
+text-transform: uppercase;
+margin-top: 4px;
+}
+
+/* Alert banner */
+.alert-banner {
+width: 100%;
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+padding: 16px 20px;
+display: flex;
+align-items: center;
+gap: 14px;
+transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+min-height: 72px;
+}
+
+.alert-banner.good {
+border-color: rgba(0,230,118,0.3);
+background: rgba(0,230,118,0.05);
+}
+
+.alert-banner.warning {
+border-color: rgba(255,107,53,0.4);
+background: rgba(255,107,53,0.08);
+animation: alertShake 0.5s ease;
+}
+
+.alert-banner.danger {
+border-color: rgba(255,45,85,0.5);
+background: rgba(255,45,85,0.08);
+animation: alertShake 0.3s ease infinite alternate;
+}
+
+@keyframes alertShake {
+0%, 100% { transform: translateX(0); }
+25% { transform: translateX(-3px); }
+75% { transform: translateX(3px); }
+}
+
+.alert-icon {
+font-size: 28px;
+flex-shrink: 0;
+transition: transform 0.4s;
+}
+
+.alert-content h3 {
+font-size: 15px;
+font-weight: 700;
+margin-bottom: 2px;
+transition: color 0.4s;
+}
+
+.alert-content p {
+font-size: 12px;
+color: var(–muted);
+line-height: 1.4;
+font-family: ‘Space Mono’, monospace;
+}
+
+/* Metrics grid */
+.metrics-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+margin-bottom: 16px;
+}
+
+.metric-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+padding: 16px;
+position: relative;
+overflow: hidden;
+transition: border-color 0.4s;
+}
+
+.metric-card::before {
+content: ‘’;
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+height: 2px;
+background: linear-gradient(90deg, transparent, var(–accent), transparent);
+opacity: 0;
+transition: opacity 0.4s;
+}
+
+.metric-card.active::before { opacity: 1; }
+
+.metric-label {
+font-size: 10px;
+color: var(–muted);
+letter-spacing: 1.5px;
+text-transform: uppercase;
+font-family: ‘Space Mono’, monospace;
+margin-bottom: 8px;
+}
+
+.metric-value {
+font-size: 26px;
+font-weight: 800;
+font-family: ‘Space Mono’, monospace;
+transition: color 0.4s;
+}
+
+.metric-unit {
+font-size: 11px;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+}
+
+.metric-bar {
+width: 100%;
+height: 3px;
+background: var(–surface2);
+border-radius: 2px;
+margin-top: 10px;
+overflow: hidden;
+}
+
+.metric-bar-fill {
+height: 100%;
+border-radius: 2px;
+transition: width 0.5s ease, background 0.4s;
+}
+
+/* Camera view */
+.camera-section {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 20px;
+overflow: hidden;
+margin-bottom: 16px;
+position: relative;
+}
+
+.camera-header {
+padding: 14px 18px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+border-bottom: 1px solid var(–border);
+}
+
+.camera-header span {
+font-size: 11px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+}
+
+.camera-pill {
+font-size: 10px;
+font-family: ‘Space Mono’, monospace;
+padding: 3px 10px;
+border-radius: 20px;
+background: rgba(0,229,255,0.1);
+color: var(–accent);
+border: 1px solid rgba(0,229,255,0.2);
+}
+
+.video-wrapper {
+position: relative;
+height: 200px;
+background: #08080f;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+#video {
+width: 100%;
+height: 100%;
+object-fit: cover;
+transform: scaleX(-1);
+display: none;
+}
+
+#canvas { display: none; }
+
+.camera-placeholder {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 10px;
+color: var(–muted);
+}
+
+.camera-placeholder .icon { font-size: 40px; opacity: 0.4; }
+
+.camera-placeholder p {
+font-size: 12px;
+font-family: ‘Space Mono’, monospace;
+text-align: center;
+line-height: 1.6;
+max-width: 200px;
+}
+
+/* Face overlay */
+.face-overlay {
+position: absolute;
+inset: 0;
+pointer-events: none;
+display: none;
+}
+
+.face-box {
+position: absolute;
+border: 2px solid var(–accent);
+border-radius: 4px;
+box-shadow: 0 0 10px rgba(0,229,255,0.3);
+transition: all 0.1s;
+}
+
+/* Tilt visualizer */
+.tilt-section {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 20px;
+padding: 18px;
+margin-bottom: 16px;
+}
+
+.tilt-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 16px;
+}
+
+.tilt-header h3 {
+font-size: 12px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+}
+
+.phone-viz {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 40px;
+}
+
+.phone-silhouette {
+position: relative;
+width: 50px;
+height: 90px;
+transition: transform 0.3s ease;
+}
+
+.phone-body {
+width: 100%;
+height: 100%;
+background: var(–surface2);
+border: 2px solid var(–border);
+border-radius: 10px;
+position: relative;
+overflow: hidden;
+}
+
+.phone-screen {
+position: absolute;
+inset: 4px;
+background: linear-gradient(135deg, rgba(0,229,255,0.1), rgba(124,58,237,0.1));
+border-radius: 7px;
+}
+
+.phone-notch {
+position: absolute;
+top: 2px;
+left: 50%;
+transform: translateX(-50%);
+width: 16px;
+height: 3px;
+background: var(–border);
+border-radius: 2px;
+}
+
+.angle-display {
+text-align: center;
+}
+
+.angle-number {
+font-size: 32px;
+font-weight: 800;
+font-family: ‘Space Mono’, monospace;
+color: var(–accent);
+display: block;
+}
+
+.angle-desc {
+font-size: 11px;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+margin-top: 4px;
+}
+
+.ideal-zone {
+font-size: 10px;
+color: var(–good);
+margin-top: 8px;
+font-family: ‘Space Mono’, monospace;
+}
+
+/* Controls */
+.controls {
+display: flex;
+gap: 12px;
+margin-bottom: 16px;
+}
+
+.btn {
+flex: 1;
+padding: 16px;
+border: none;
+border-radius: 16px;
+font-family: ‘Syne’, sans-serif;
+font-size: 14px;
+font-weight: 700;
+cursor: pointer;
+transition: all 0.2s;
+position: relative;
+overflow: hidden;
+}
+
+.btn::after {
+content: ‘’;
+position: absolute;
+inset: 0;
+background: white;
+opacity: 0;
+transition: opacity 0.1s;
+}
+
+.btn:active::after { opacity: 0.1; }
+
+.btn-primary {
+background: linear-gradient(135deg, var(–accent), #00b4d8);
+color: #000;
+box-shadow: 0 4px 20px rgba(0,229,255,0.3);
+}
+
+.btn-secondary {
+background: var(–surface);
+color: var(–text);
+border: 1px solid var(–border);
+}
+
+.btn:disabled {
+opacity: 0.4;
+cursor: not-allowed;
+}
+
+/* Stats strip */
+.stats-strip {
+display: flex;
+gap: 0;
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+overflow: hidden;
+margin-bottom: 16px;
+}
+
+.stat-item {
+flex: 1;
+padding: 14px 12px;
+text-align: center;
+border-right: 1px solid var(–border);
+}
+
+.stat-item:last-child { border-right: none; }
+
+.stat-value {
+font-size: 18px;
+font-weight: 800;
+font-family: ‘Space Mono’, monospace;
+color: var(–accent);
+display: block;
+}
+
+.stat-label {
+font-size: 9px;
+color: var(–muted);
+letter-spacing: 1px;
+text-transform: uppercase;
+font-family: ‘Space Mono’, monospace;
+margin-top: 2px;
+}
+
+/* Permission banner */
+.perm-banner {
+background: rgba(255,107,53,0.08);
+border: 1px solid rgba(255,107,53,0.3);
+border-radius: 16px;
+padding: 16px;
+margin-bottom: 16px;
+display: flex;
+gap: 12px;
+align-items: flex-start;
+}
+
+.perm-banner .icon { font-size: 22px; }
+
+.perm-banner p {
+font-size: 12px;
+font-family: ‘Space Mono’, monospace;
+color: var(–muted);
+line-height: 1.6;
+}
+
+/* Haptic feedback simulation */
+@keyframes haptic {
+0%, 100% { transform: translateX(0); }
+10% { transform: translateX(-4px); }
+30% { transform: translateX(4px); }
+50% { transform: translateX(-2px); }
+70% { transform: translateX(2px); }
+90% { transform: translateX(-1px); }
+}
+
+.haptic { animation: haptic 0.4s ease; }
+
+/* Scanning animation */
+.scan-line {
+position: absolute;
+width: 100%;
+height: 2px;
+background: linear-gradient(90deg, transparent, var(–accent), transparent);
+top: 0;
+animation: scan 2s linear infinite;
+display: none;
+opacity: 0.6;
+}
+
+@keyframes scan {
+0% { top: 0; }
+100% { top: 100%; }
+}
+
+/* Session timer */
+.session-bar {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+padding: 14px 18px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 16px;
+}
+
+.session-timer {
+font-family: ‘Space Mono’, monospace;
+font-size: 22px;
+font-weight: 700;
+color: var(–accent);
+}
+
+.session-meta {
+text-align: right;
+}
+
+.session-meta span {
+font-size: 10px;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+display: block;
+letter-spacing: 1px;
+}
+
+.bad-time-badge {
+font-size: 11px;
+color: var(–warn);
+font-family: ‘Space Mono’, monospace;
+margin-top: 2px;
+}
+</style>
+
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+
+  <div class="header">
+    <div class="logo">👁️</div>
+    <div class="header-text">
+      <h1>PostureGuard</h1>
+      <p>DURUŞ & GÖRÜŞ AÇISI KORUYUCU</p>
+    </div>
+    <div class="status-dot" id="statusDot"></div>
+  </div>
+
+  <!-- Permission warning -->
+
+  <div class="perm-banner" id="permBanner">
+    <span class="icon">⚠️</span>
+    <p>En iyi sonuç için kamera ve hareket sensörü izni gereklidir. Yalnızca ivmeölçer ile de çalışır.</p>
+  </div>
+
+  <!-- Score ring -->
+
+  <div class="score-section">
+    <div class="score-ring-container">
+      <svg class="score-ring" width="180" height="180" viewBox="0 0 180 180">
+        <circle class="ring-bg" cx="90" cy="90" r="70"/>
+        <circle class="ring-fill" id="ringFill" cx="90" cy="90" r="70"/>
+      </svg>
+      <div class="score-center">
+        <div class="score-number" id="scoreNumber">--</div>
+        <div class="score-label">PUAN</div>
+      </div>
+    </div>
+
+```
+<!-- Alert banner -->
+<div class="alert-banner" id="alertBanner">
+  <div class="alert-icon" id="alertIcon">💤</div>
+  <div class="alert-content">
+    <h3 id="alertTitle">Hazır</h3>
+    <p id="alertText">Analizi başlatmak için butona bas</p>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- Metrics -->
+
+  <div class="metrics-grid">
+    <div class="metric-card" id="tiltCard">
+      <div class="metric-label">EĞİM AÇISI</div>
+      <div>
+        <span class="metric-value" id="tiltValue">--</span>
+        <span class="metric-unit">°</span>
+      </div>
+      <div style="font-size:9px; color:var(--muted); font-family:'Space Mono',monospace; margin-top:4px;" id="debugRaw">sensör bekleniyor...</div>
+      <div class="metric-bar">
+        <div class="metric-bar-fill" id="tiltBar" style="width:0%; background: var(--accent)"></div>
+      </div>
+    </div>
+    <div class="metric-card" id="rollCard">
+      <div class="metric-label">YATAY EĞİM</div>
+      <div>
+        <span class="metric-value" id="rollValue">--</span>
+        <span class="metric-unit">°</span>
+      </div>
+      <div class="metric-bar">
+        <div class="metric-bar-fill" id="rollBar" style="width:0%; background: var(--accent2)"></div>
+      </div>
+    </div>
+    <div class="metric-card" id="distCard">
+      <div class="metric-label">YÜZ UZAKLIĞI</div>
+      <div>
+        <span class="metric-value" id="distValue">--</span>
+        <span class="metric-unit">cm</span>
+      </div>
+      <div class="metric-bar">
+        <div class="metric-bar-fill" id="distBar" style="width:0%; background: var(--good)"></div>
+      </div>
+    </div>
+    <div class="metric-card" id="faceCard">
+      <div class="metric-label">YÜZ ALGILAMA</div>
+      <div>
+        <span class="metric-value" id="faceValue" style="font-size:18px;">--</span>
+      </div>
+      <div class="metric-bar">
+        <div class="metric-bar-fill" id="faceBar" style="width:0%; background: var(--good)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session timer -->
+
+  <div class="session-bar" id="sessionBar" style="display:none">
+    <div>
+      <div class="session-timer" id="sessionTimer">00:00</div>
+      <div style="font-size:10px; color:var(--muted); font-family:'Space Mono',monospace; margin-top:2px;">OTURUM SÜRESİ</div>
+    </div>
+    <div class="session-meta">
+      <span id="goodTimeLabel">İYİ SÜRE</span>
+      <div class="bad-time-badge" id="badTimeLabel">KÖTÜ: 00:00</div>
+    </div>
+  </div>
+
+  <!-- Tilt visualizer -->
+
+  <div class="tilt-section">
+    <div class="tilt-header">
+      <h3>📱 Telefon Açısı</h3>
+      <span style="font-size:10px; color:var(--good); font-family:'Space Mono',monospace;">İDEAL: 70–85°</span>
+    </div>
+    <div class="phone-viz">
+      <div class="phone-silhouette" id="phoneSilhouette">
+        <div class="phone-body">
+          <div class="phone-screen"></div>
+          <div class="phone-notch"></div>
+        </div>
+      </div>
+      <div class="angle-display">
+        <span class="angle-number" id="angleDisplay">--°</span>
+        <div class="angle-desc" id="angleDesc">Bekleniyor...</div>
+        <div class="ideal-zone">✓ Boyun için ideal: 100°</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Camera -->
+
+  <div class="camera-section">
+    <div class="camera-header">
+      <span>📷 Ön Kamera</span>
+      <span class="camera-pill" id="cameraPill">KAPALI</span>
+    </div>
+    <div class="video-wrapper">
+      <div class="scan-line" id="scanLine"></div>
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="camera-placeholder" id="cameraPlaceholder">
+        <div class="icon">📷</div>
+        <p>Kamera aktif olduğunda yüz mesafesi ölçülecek</p>
+      </div>
+      <div class="face-overlay" id="faceOverlay">
+        <div class="face-box" id="faceBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats strip -->
+
+  <div class="stats-strip">
+    <div class="stat-item">
+      <span class="stat-value" id="statAlerts">0</span>
+      <span class="stat-label">UYARI</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="statGoodPct">--%</span>
+      <span class="stat-label">İYİ SÜRE</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="statStreak">0s</span>
+      <span class="stat-label">İYİ SERI</span>
+    </div>
+  </div>
+
+  <!-- Controls -->
+
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn" onclick="toggleSession()">🚀 Başlat</button>
+    <button class="btn btn-secondary" id="calibrateBtn" onclick="calibrate()" disabled>🎯 Kalibre Et</button>
+  </div>
+
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const state = {
+  active: false,
+  tilt: 0,       // pitch (ileri/geri eğim)
+  roll: 0,       // yan eğim
+  calibOffset: 0,
+  score: 100,
+  alerts: 0,
+  goodSeconds: 0,
+  badSeconds: 0,
+  streak: 0,
+  maxStreak: 0,
+  sessionStart: null,
+  lastAlert: 0,
+  faceDetected: false,
+  faceSize: 0,   // estimated face width in px
+  videoStream: null,
+  detectionInterval: null,
+  sessionInterval: null,
+  motionGranted: false,
+  cameraGranted: false,
+};
+
+// ─── Config ──────────────────────────────────────────────────────────────────
+const CONFIG = {
+  IDEAL_TILT: 100,   // 100° = perfect score
+  TILT_SIGMA: 18,    // Gaussian width — score drops smoothly away from 100°
+  IDEAL_ROLL_MAX: 10,
+  WARN_ROLL_MAX: 20,
+  MIN_FACE_PX: 60,
+  MAX_FACE_PX: 180,
+  ALERT_COOLDOWN: 8000,
+  NOTIF_SCORE_THRESHOLD: 70, // send notification below this score
+};
+
+// ─── Scoring: Gaussian curve peaked at 100° ──────────────────────────────────
+function tiltScore(tilt) {
+  const diff = tilt - CONFIG.IDEAL_TILT;
+  return Math.round(100 * Math.exp(-(diff * diff) / (2 * CONFIG.TILT_SIGMA * CONFIG.TILT_SIGMA)));
+}
+
+// ─── DOM refs ────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+// ─── Session toggle ──────────────────────────────────────────────────────────
+async function toggleSession() {
+  if (state.active) {
+    stopSession();
+  } else {
+    await startSession();
+  }
+}
+
+async function startSession() {
+  state.active = true;
+  state.sessionStart = Date.now();
+  state.alerts = 0;
+  state.goodSeconds = 0;
+  state.badSeconds = 0;
+  state.streak = 0;
+
+  $('startBtn').textContent = '⏹ Durdur';
+  $('calibrateBtn').disabled = false;
+  $('statusDot').classList.add('active');
+  $('sessionBar').style.display = 'flex';
+  $('permBanner').style.display = 'none';
+
+  await requestNotifications();
+  await acquireWakeLock();
+
+  // Request motion
+  await requestMotion();
+
+  // Request camera
+  await requestCamera();
+
+  // Start session tick
+  state.sessionInterval = setInterval(sessionTick, 1000);
+  
+  // Start analysis loop
+  requestAnimationFrame(analyzeFrame);
+}
+
+function stopSession() {
+  state.active = false;
+  if (state.videoStream) {
+    state.videoStream.getTracks().forEach(t => t.stop());
+    state.videoStream = null;
+  }
+  if (state.detectionInterval) clearInterval(state.detectionInterval);
+  if (state.sessionInterval) clearInterval(state.sessionInterval);
+
+  releaseWakeLock();
+  $('startBtn').textContent = '🚀 Başlat';
+  $('calibrateBtn').disabled = true;
+  $('statusDot').classList.remove('active');
+  $('video').style.display = 'none';
+  $('cameraPlaceholder').style.display = 'flex';
+  $('cameraPill').textContent = 'KAPALI';
+  $('faceOverlay').style.display = 'none';
+  $('scanLine').style.display = 'none';
+
+  setAlert('idle', '😴', 'Oturum Bitti', 'Yeni analiz için başlat');
+}
+
+// ─── Motion sensor ───────────────────────────────────────────────────────────
+async function requestMotion() {
+  if (typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const perm = await DeviceOrientationEvent.requestPermission();
+      if (perm === 'granted') { setupMotion(); showToast('✅ Hareket sensörü aktif'); }
+      else showToast('❌ Hareket izni reddedildi — Ayarlar > Safari > Hareket');
+    } catch(e) { setupMotion(); }
+  } else {
+    setupMotion(); // Android / desktop — izin gerekmez
+  }
+}
+
+function setupMotion() {
+  state.motionGranted = true;
+  window.addEventListener('deviceorientation', handleOrientation, true);
+  window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+}
+
+function handleOrientation(e) {
+  const beta  = e.beta;   // -180..180 — pitch (öne/geri eğim)
+  const gamma = e.gamma;  // -90..90   — roll (yan eğim)
+  if (beta === null || gamma === null) return;
+
+  // beta: yere düz = 0°, dik tutulunca = 90°, arkaya yatınca = 100–110°
+  // Negatif beta → telefon yüzü aşağı; 180/-180 sınırını aşmamak için normalize et
+  let tilt = beta >= 0 ? beta : beta + 180;
+  state.tilt = Math.round(Math.max(0, Math.min(180, tilt)));
+  state.roll = Math.round(Math.abs(gamma || 0));
+
+  const dbg = document.getElementById('debugRaw');
+  if (dbg) dbg.textContent = `β=${Math.round(beta)}° γ=${Math.round(gamma)}° → tilt=${state.tilt}°`;
+}
+
+function calibrate() {
+  state.calibOffset = 100 - state.tilt;
+  showToast(`✅ Kalibre edildi — ${state.tilt}° → 100° referans`);
+}
+
+// ─── Camera & face detection ──────────────────────────────────────────────────
+async function requestCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }
+    });
+    state.videoStream = stream;
+    state.cameraGranted = true;
+
+    const video = $('video');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    $('cameraPlaceholder').style.display = 'none';
+    $('cameraPill').textContent = 'CANLI';
+    $('faceOverlay').style.display = 'block';
+    $('scanLine').style.display = 'block';
+
+    // Start face detection polling
+    state.detectionInterval = setInterval(detectFace, 500);
+  } catch(e) {
+    console.log('Camera not available:', e);
+    $('distValue').textContent = 'N/A';
+  }
+}
+
+// Simple brightness-based face detection (no ML needed)
+function detectFace() {
+  if (!state.active || !state.cameraGranted) return;
+
+  const video = $('video');
+  const canvas = $('canvas');
+  if (video.readyState < 2) return;
+
+  const w = video.videoWidth || 320;
+  const h = video.videoHeight || 240;
+  canvas.width = w;
+  canvas.height = h;
+
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, w, h);
+
+  // Sample center region for skin-tone detection
+  const centerX = Math.floor(w * 0.25);
+  const centerY = Math.floor(h * 0.15);
+  const sampleW = Math.floor(w * 0.5);
+  const sampleH = Math.floor(h * 0.7);
+
+  const imageData = ctx.getImageData(centerX, centerY, sampleW, sampleH);
+  const data = imageData.data;
+
+  let skinPixels = 0;
+  let totalPixels = data.length / 4;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    // Skin tone detection (broad range)
+    if (r > 60 && g > 40 && b > 20 &&
+        r > g && r > b &&
+        (r - g) > 15 &&
+        r < 250) {
+      skinPixels++;
+    }
+  }
+
+  const skinRatio = skinPixels / totalPixels;
+  state.faceDetected = skinRatio > 0.08;
+
+  // Estimate face size from skin coverage
+  if (state.faceDetected) {
+    state.faceSize = Math.sqrt(skinRatio) * Math.min(w, h) * 1.5;
+    // Show face box approximation
+    const boxSize = Math.floor(Math.min(sampleW, sampleH) * Math.sqrt(skinRatio) * 3);
+    const faceBox = $('faceBox');
+    const wrapper = document.querySelector('.video-wrapper');
+    const wW = wrapper.offsetWidth;
+    const wH = wrapper.offsetHeight;
+    const bx = Math.floor(wW * 0.3);
+    const by = Math.floor(wH * 0.1);
+    const bs = Math.min(boxSize, Math.floor(wW * 0.4));
+    faceBox.style.left = bx + 'px';
+    faceBox.style.top = by + 'px';
+    faceBox.style.width = bs + 'px';
+    faceBox.style.height = bs + 'px';
+    faceBox.style.display = 'block';
+  } else {
+    $('faceBox').style.display = 'none';
+  }
+}
+
+// ─── Main analysis loop ───────────────────────────────────────────────────────
+function analyzeFrame() {
+  if (!state.active) return;
+
+  const tilt = Math.max(0, Math.min(180, state.tilt + state.calibOffset));
+  const roll = state.roll;
+
+  // Update tilt display
+  const displayTilt = Math.round(tilt);
+  $('tiltValue').textContent = displayTilt;
+  $('rollValue').textContent = Math.round(roll);
+  $('angleDisplay').textContent = displayTilt + '°';
+
+  // Phone silhouette rotation
+  const rotation = 90 - tilt; // deviation from upright
+  $('phoneSilhouette').style.transform = `rotate(${rotation}deg)`;
+
+  // Tilt bar
+  const tiltBarW = Math.min(100, (tilt / 180) * 100);
+  $('tiltBar').style.width = tiltBarW + '%';
+  $('rollBar').style.width = Math.min(100, (roll / 45) * 100) + '%';
+
+  // Face distance estimate
+  let distScore = 100;
+  if (state.faceDetected) {
+    const estDist = Math.round(2000 / state.faceSize); // rough estimate cm
+    $('distValue').textContent = Math.min(99, Math.max(10, estDist));
+    $('faceValue').textContent = '✓ Algılandı';
+    $('faceValue').style.color = 'var(--good)';
+    const distPct = Math.min(100, Math.max(0, ((estDist - 20) / 40) * 100));
+    $('distBar').style.width = distPct + '%';
+    if (estDist < 25) distScore = 40;
+    else if (estDist < 30) distScore = 70;
+    else if (estDist > 60) distScore = 60;
+  } else if (state.cameraGranted) {
+    $('distValue').textContent = '--';
+    $('faceValue').textContent = '✗ Yok';
+    $('faceValue').style.color = 'var(--muted)';
+    $('distBar').style.width = '0%';
+  }
+
+  // ── Score computation — Gaussian peak at 100° ──
+  let issues = [];
+
+  // Tilt: Gaussian curve. 100° = 100 puan, sigma=18
+  let score = tiltScore(tilt);
+
+  // Roll penalty (yan eğim)
+  if (roll > CONFIG.WARN_ROLL_MAX) {
+    score = Math.round(score * 0.7);
+    issues.push('çok_yan');
+  } else if (roll > CONFIG.IDEAL_ROLL_MAX) {
+    score = Math.round(score * 0.88);
+    issues.push('yan');
+  }
+
+  // Classify tilt zone for alerts
+  if (tilt < 60) issues.push('çok_öne');
+  else if (tilt < 78) issues.push('öne');
+  else if (tilt < 90) issues.push('biraz_öne');
+  else if (tilt > 120) issues.push('çok_geri');
+  else if (tilt > 112) issues.push('geri');
+
+  // Distance
+  score = Math.min(score, distScore);
+  score = Math.max(0, Math.min(100, score));
+
+  state.score = score;
+
+  // Update ring
+  const circumference = 440;
+  const fillAmount = (score / 100) * circumference;
+  const dashOffset = circumference - fillAmount;
+  const ring = $('ringFill');
+  ring.style.strokeDashoffset = dashOffset;
+
+  let ringColor;
+  if (score >= 80) ringColor = 'var(--good)';
+  else if (score >= 50) ringColor = 'var(--warn)';
+  else ringColor = 'var(--danger)';
+  ring.style.stroke = ringColor;
+
+  $('scoreNumber').textContent = Math.round(score);
+  $('scoreNumber').style.color = ringColor;
+
+  // Angle description
+  let angleDesc = '';
+  if (tilt < 45) angleDesc = '🔻 Çok tehlikeli — boyun zarar görüyor';
+  else if (tilt < 60) angleDesc = '⚠️ Ciddi şekilde öne eğik';
+  else if (tilt < 78) angleDesc = '↘️ Eğik — biraz daha kaldır';
+  else if (tilt < 90) angleDesc = '📐 Neredeyse iyi — biraz daha';
+  else if (tilt <= 112) angleDesc = tilt >= 93 && tilt <= 107 ? '✅ Mükemmel — tam isabet!' : '👍 Çok iyi açı';
+  else if (tilt <= 120) angleDesc = '↗️ Biraz fazla geri';
+  else angleDesc = '⬆️ Çok geri — öne getir';
+  $('angleDesc').textContent = angleDesc;
+
+  // Alert logic
+  updateAlert(issues, score, tilt, roll);
+
+  // Metric card colors
+  updateCardColor('tiltCard', issues.includes('çok_öne') || issues.includes('öne'));
+  updateCardColor('rollCard', issues.includes('çok_yan') || issues.includes('yan'));
+
+  requestAnimationFrame(analyzeFrame);
+}
+
+function updateCardColor(id, bad) {
+  const el = $(id);
+  el.style.borderColor = bad ? 'rgba(255,107,53,0.4)' : 'var(--border)';
+}
+
+function updateAlert(issues, score, tilt, roll) {
+  const now = Date.now();
+  const cooldown = now - state.lastAlert < CONFIG.ALERT_COOLDOWN;
+
+  if (issues.includes('çok_öne')) {
+    if (!cooldown) {
+      triggerAlert();
+      state.alerts++;
+      $('statAlerts').textContent = state.alerts;
+    }
+    setAlert('danger', '🚨', 'Ciddi Boyun Riski!', `Telefonu daha dik tut → hedef 100°, şu an ${Math.round(tilt)}°`);
+  } else if (issues.includes('öne')) {
+    if (!cooldown) { triggerAlert(); state.alerts++; $('statAlerts').textContent = state.alerts; }
+    setAlert('warning', '⚠️', 'Başını Kaldır', `${Math.round(tilt)}° → 100°'ye getir, boyun geriliyor`);
+  } else if (issues.includes('biraz_öne')) {
+    setAlert('warning', '📐', 'Neredeyse İdeal', `${Math.round(tilt)}° → 100°'ye biraz daha yaklaş`);
+  } else if (issues.includes('çok_yan')) {
+    if (!cooldown) { triggerAlert(); state.alerts++; $('statAlerts').textContent = state.alerts; }
+    setAlert('warning', '↔️', 'Yatay Eğim', `Telefon ${Math.round(roll)}° yanda — ekrana dik bak`);
+  } else if (issues.includes('çok_geri')) {
+    if (!cooldown) { triggerAlert(); state.alerts++; $('statAlerts').textContent = state.alerts; }
+    setAlert('warning', '⬆️', 'Çok Geri', `${Math.round(tilt)}° — telefonu öne getir`);
+  } else if (issues.includes('geri')) {
+    setAlert('warning', '↩️', 'Biraz Geri', `${Math.round(tilt)}° → 100°'ye biraz öne`);
+  } else {
+    setAlert('good', '✅', `Mükemmel! ${Math.round(tilt)}°`, 'Boyun tam dik — ideal pozisyon');
+  }
+}
+
+function setAlert(type, icon, title, text) {
+  const banner = $('alertBanner');
+  banner.className = 'alert-banner ' + type;
+  $('alertIcon').textContent = icon;
+  $('alertTitle').textContent = title;
+  $('alertText').textContent = text;
+}
+
+function triggerAlert() {
+  state.lastAlert = Date.now();
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  document.querySelector('.app').classList.add('haptic');
+  setTimeout(() => document.querySelector('.app').classList.remove('haptic'), 400);
+
+  // Push notification (works when page is backgrounded)
+  sendNotification('⚠️ PostureGuard Uyarısı',
+    `Duruş puanın ${Math.round(state.score)} — telefonu daha dik tut!`);
+}
+
+// ─── Notification system ──────────────────────────────────────────────────────
+let notifGranted = false;
+
+async function requestNotifications() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'granted') { notifGranted = true; return; }
+  if (Notification.permission !== 'denied') {
+    const perm = await Notification.requestPermission();
+    notifGranted = perm === 'granted';
+  }
+}
+
+function sendNotification(title, body) {
+  if (!notifGranted) return;
+  try {
+    const n = new Notification(title, {
+      body,
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">👁️</text></svg>',
+      tag: 'postureguard', // replaces previous notification instead of stacking
+      renotify: true,
+      silent: false,
+    });
+    setTimeout(() => n.close(), 6000);
+  } catch(e) {}
+}
+
+// Low-score notification (separate from alert trigger, every 30s if bad)
+let lastLowScoreNotif = 0;
+function checkLowScoreNotif() {
+  if (!state.active) return;
+  const now = Date.now();
+  if (state.score < CONFIG.NOTIF_SCORE_THRESHOLD && now - lastLowScoreNotif > 30000) {
+    lastLowScoreNotif = now;
+    sendNotification('📐 PostureGuard — Duruşunu Düzelt',
+      `Puan: ${Math.round(state.score)}/100 · Telefonu 100°'ye getir`);
+  }
+}
+
+// ─── Background keep-alive (prevents sensor from sleeping) ───────────────────
+let wakeLock = null;
+let noSleepVideo = null;
+
+async function acquireWakeLock() {
+  // Method 1: Screen Wake Lock API (Chrome 84+)
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => {
+        // Re-acquire if session still active
+        if (state.active) setTimeout(acquireWakeLock, 1000);
+      });
+      return;
+    } catch(e) {}
+  }
+  // Method 2: Silent video loop fallback
+  noSleepVideo = document.createElement('video');
+  noSleepVideo.setAttribute('playsinline', '');
+  noSleepVideo.setAttribute('muted', '');
+  noSleepVideo.style.display = 'none';
+  // 1x1 transparent mp4 base64
+  noSleepVideo.src = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAA' +
+    'KhtZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE0MiByMjQ3OSBkZDE3OGZhIC0gSC4yNjQ' +
+    'vTVBFRy00IEFWQ2NvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDE0IC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2' +
+    'NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MSByZWY9MyBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgzOjB4MTEzIG1lP' +
+    'WhleCBzdWJtZT03IHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MTYgY2hyb21hX2' +
+    '1lPTEgdHJlbGxpcz0xIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXB' +
+    'fb2Zmc2V0PS0yIHRocmVhZHM9NjAgbG9va2FoZWFkX3RocmVhZHM9MTAgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRl' +
+    'Y2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9M' +
+    'yBiX3B5cmFtaWQ9MiByZWZzPTMgbWluaWZfPTI4MCBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj' +
+    '0xIG9wZW5fZ29wPTAgd2VpZ2h0cD0yIGtleWludD0yNTAga2V5aW50X21pbj0yNSBzY2VuZWN1dD00MCBpbnRyYV9y' +
+    'ZWZyZXNoPTAgcmNfbG9va2FoZWFkPTQwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluP' +
+    'TEwIHFwbWF4PTUxIHFwc3RlcD00IHZidl9tYXhyYXRlPTAgdmJ2X2J1ZnNpemU9MCBjcmZfbWF4PTAuMCBuYWxfaH' +
+    'JkPTAgZmlsbT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MgAAABZliWgAAAAAAAAAAAAAAAAAAAAAAAD/2wBDAAgGBgcGB' +
+    'QgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAE' +
+    'BAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVIP/2Q==';
+  noSleepVideo.loop = true;
+  document.body.appendChild(noSleepVideo);
+  noSleepVideo.play().catch(() => {});
+}
+
+function releaseWakeLock() {
+  if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  if (noSleepVideo) { noSleepVideo.pause(); noSleepVideo.remove(); noSleepVideo = null; }
+}
+
+// Page visibility — notify when app goes to background
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.active) {
+    sendNotification('👁️ PostureGuard Arka Planda', 'Duruşunu takip ediyorum — puan düşerse haber veririm.');
+  }
+});
+
+// ─── Session tick (every second) ─────────────────────────────────────────────
+function sessionTick() {
+  const elapsed = Math.floor((Date.now() - state.sessionStart) / 1000);
+  $('sessionTimer').textContent = formatTime(elapsed);
+
+  if (state.score >= 70) {
+    state.goodSeconds++;
+    state.streak++;
+  } else {
+    state.badSeconds++;
+    state.streak = 0;
+  }
+
+  checkLowScoreNotif();
+  const total = state.goodSeconds + state.badSeconds;
+  const goodPct = total > 0 ? Math.round((state.goodSeconds / total) * 100) : 0;
+  $('statGoodPct').textContent = goodPct + '%';
+  $('statStreak').textContent = state.streak + 's';
+
+  const goodTime = formatTime(state.goodSeconds);
+  const badTime = formatTime(state.badSeconds);
+  $('goodTimeLabel').textContent = `İYİ: ${goodTime}`;
+  $('badTimeLabel').textContent = `KÖTÜ: ${badTime}`;
+}
+
+function formatTime(secs) {
+  const m = Math.floor(secs / 60).toString().padStart(2, '0');
+  const s = (secs % 60).toString().padStart(2, '0');
+  return m + ':' + s;
+}
+
+// ─── Toast ───────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  Object.assign(t.style, {
+    position: 'fixed', bottom: '30px', left: '50%', transform: 'translateX(-50%)',
+    background: 'rgba(0,229,255,0.15)', border: '1px solid rgba(0,229,255,0.3)',
+    backdropFilter: 'blur(10px)', color: '#fff', padding: '12px 24px',
+    borderRadius: '100px', fontSize: '14px', fontFamily: "'Space Mono',monospace",
+    zIndex: '9999', animation: 'fadeIn 0.3s ease', whiteSpace: 'nowrap',
+  });
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+// Check if motion is auto-available (Android)
+window.addEventListener('deviceorientation', () => {
+  state.motionGranted = true;
+}, { once: true });
+</script>
+
+</body>
+</html>
